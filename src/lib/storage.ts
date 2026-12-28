@@ -1,26 +1,32 @@
+import { dossier } from '../data/dossier'
 import type { Profile } from './types'
 
-const PROFILE_KEY = 'rota-eua-profile'
-const TASKS_KEY = 'rota-eua-tasks'
-const DOCS_KEY = 'rota-eua-docs'
+const PROFILE_KEY = 'rota-eua-profile-v2'
+const TASKS_KEY = 'rota-eua-tasks-v2'
+const DOCS_KEY = 'rota-eua-docs-v2'
 
 export const defaultProfile: Profile = {
-  name: '',
-  specialty: 'im',
-  graduationYear: null,
+  name: dossier.name,
+  specialty: 'anes',
+  backupSpecialty: 'im',
+  graduationYear: 2024,
   residencyBrazil: false,
-  yearsPractice: 0,
+  cetInProgress: true,
+  yearsPractice: 2,
   english: 'intermediario',
   step1: 'nao',
   step2Score: null,
   step2Status: 'nao',
   oetPassed: false,
   usceMonths: 0,
-  publications: 0,
-  citations: 0,
+  publications: dossier.lattesBibliographic,
+  journalArticles: dossier.lattesArticles,
+  citations: dossier.scholarCitations,
+  hIndex: dossier.scholarH,
   lattes: true,
   orcid: true,
   scholar: true,
+  medhub: true,
   familyInUs: false,
   budgetUsd: 15000,
   goal: 'ambos',

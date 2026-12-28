@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { documents, fees, pathways, planTasks, sources, studyModules } from './data/content'
+import { anesthesiaStats, dossier, educationRows, gaps, medhub, orcidOnlyWorks } from './data/dossier'
 import {
   DATA_AS_OF,
   approvalRate,
@@ -20,10 +21,11 @@ import type { Profile } from './lib/types'
 
 const pages = [
   { id: 'inicio', label: 'Início' },
+  { id: 'curriculo', label: 'Currículo cruzado' },
   { id: 'diagnostico', label: 'Diagnóstico' },
   { id: 'caminhos', label: 'Caminhos e chances' },
   { id: 'estatisticas', label: 'Estatísticas' },
-  { id: 'plano', label: 'Plano 2027–2029' },
+  { id: 'plano', label: 'Plano 2027–2030' },
   { id: 'estudos', label: 'Guia de estudos' },
   { id: 'documentos', label: 'Documentos' },
   { id: 'custos', label: 'Custos' },
@@ -106,7 +108,7 @@ export default function App() {
           </span>
           <span>
             <strong>Rota EUA</strong>
-            <span>Guia médico de imigração</span>
+            <span>Plano de Claudio Scorcine</span>
           </span>
         </a>
         <button className="nav-toggle" type="button" onClick={() => setMenuOpen((v) => !v)} aria-expanded={menuOpen}>
@@ -134,6 +136,7 @@ export default function App() {
         {page === 'inicio' && (
           <Home analysis={analysis} profile={profile} doneTasks={doneTasks} totalTasks={visibleTasks.length} go={go} />
         )}
+        {page === 'curriculo' && <Curriculo />}
         {page === 'diagnostico' && <Diagnostico profile={profile} onSave={updateProfile} />}
         {page === 'caminhos' && <Caminhos analysis={analysis} />}
         {page === 'estatisticas' && <Estatisticas />}
@@ -166,16 +169,16 @@ function Home({
     <>
       <header className="topbar">
         <div>
-          <div className="kicker">Plano a partir de dezembro de 2026</div>
-          <h1>Imigração médica para os EUA, em um só lugar.</h1>
+          <div className="kicker">Leitura pessimista a partir de 28 de dezembro de 2026</div>
+          <h1>{profile.name || dossier.name}: o Match ainda está longe.</h1>
           <p className="lead">
-            {profile.name ? `${profile.name}, o` : 'O'} horizonte de 2 a 3 anos serve para entrar no sistema americano. Para clinicar, a meta realista é o Match{' '}
-            {analysis.targetMatchYear} e o início da residência em {analysis.residencyStart}. O green card vem depois,
-            com números oficiais e o próximo passo já escolhido.
+            Medicina em 2024, PhD UNIFESP, CET de anestesiologia em curso e 249 citações formam uma base acadêmica. Nada
+            disso substitui Step 1, Step 2, OET, USCE e cartas. O plano-base é o Match {analysis.targetMatchYear}. O Match{' '}
+            {analysis.stretchMatchYear} só entra se as provas andarem no prazo.
           </p>
         </div>
-        <button className="btn" type="button" onClick={() => go('diagnostico')}>
-          Atualizar meu perfil
+        <button className="btn" type="button" onClick={() => go('curriculo')}>
+          Ver o currículo cruzado
         </button>
       </header>
 
@@ -183,19 +186,19 @@ function Home({
         <article className="card">
           <div className="stat">
             {analysis.matchIndex}
-            <small>Índice de preparação para o Match</small>
+            <small>Índice pessimista de preparação</small>
           </div>
         </article>
         <article className="card">
           <div className="stat">
-            54,4%
-            <small>Match 2026 de IMG com visto</small>
+            33,7%
+            <small>IMGs estrangeiros que ranquearam anestesia e fizeram match, 2026</small>
           </div>
         </article>
         <article className="card">
           <div className="stat">
-            47,4%
-            <small>NIW, decisões do FY2026</small>
+            4,4%
+            <small>Vagas PGY-1 de anestesia ocupadas por IMG estrangeiro</small>
           </div>
         </article>
         <article className="card">
@@ -213,41 +216,183 @@ function Home({
           <p className="muted">Janela de green card: {analysis.greenCardWindow}.</p>
           <div className="pills">
             <span className="pill">{analysis.specialty.name}</span>
-            <span className="pill">{analysis.matchBand}</span>
+            <span className="pill">Plano B: {analysis.backup.name}</span>
+            <span className="pill baixo">{analysis.matchBand}</span>
             <span className="pill">Match {analysis.targetMatchYear}</span>
           </div>
         </article>
         <article className="card">
-          <h2>Próximos passos</h2>
-          <ol>
-            {analysis.nextSteps.map((step) => (
-              <li key={step.title}>
-                <strong>{step.title}.</strong> {step.detail}{' '}
-                <a href={`#/${step.page}`}>Abrir</a>
-              </li>
+          <h2>Bloqueios atuais</h2>
+          <ul>
+            {analysis.blockers.map((item) => (
+              <li key={item}>{item}</li>
             ))}
-          </ol>
+          </ul>
         </article>
       </section>
 
       <section className="card" style={{ marginTop: 16 }}>
-        <h2>O que já está adiantado</h2>
+        <h2>Próximos passos</h2>
+        <ol>
+          {analysis.nextSteps.map((step) => (
+            <li key={step.title}>
+              <strong>{step.title}.</strong> {step.detail} <a href={`#/${step.page}`}>Abrir</a>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section className="card" style={{ marginTop: 16 }}>
+        <h2>O que o currículo já mostra</h2>
         <p>
-          Lattes, ORCID e Google Scholar entram como base acadêmica. Isso ajuda o Match e o NIW, mas ainda não substitui
-          USMLE, OET, USCE, cartas e um empreendimento com impacto verificável.
+          Lattes, ORCID e Scholar confirmam a mesma pessoa e a mesma formação. O MedHub existe como produto de 2026. Isso
+          ajuda a contar a história. Não sobe a taxa de anestesiologia e ainda não sustenta NIW.
         </p>
         <div className="pills">
-          <span className={`pill ${profile.lattes ? 'ok' : ''}`}>Lattes {profile.lattes ? 'atualizado' : 'pendente'}</span>
-          <span className={`pill ${profile.orcid ? 'ok' : ''}`}>ORCID {profile.orcid ? 'atualizado' : 'pendente'}</span>
-          <span className={`pill ${profile.scholar ? 'ok' : ''}`}>
-            Scholar {profile.scholar ? 'atualizado' : 'pendente'}
-          </span>
+          <span className="pill ok">UNOESTE 2024</span>
+          <span className="pill ok">PhD UNIFESP 2020</span>
+          <span className="pill medio">CET desde 2026</span>
+          <span className="pill">249 citações, h 9</span>
+          <span className="pill baixo">Sem USMLE</span>
         </div>
       </section>
 
       <div className="notice" style={{ marginTop: 16 }}>
         {analysis.warnings[0]} {analysis.warnings[1]}
       </div>
+    </>
+  )
+}
+
+function Curriculo() {
+  return (
+    <>
+      <div className="kicker">Lattes, ORCID, Scholar e MedHub</div>
+      <h1>Currículo cruzado</h1>
+      <p className="lead">
+        Cruzamento feito em 28/12/2026 com o Lattes atualizado às 12:54, o ORCID público, o Google Scholar e a página do
+        MedHub. Onde os registros divergem, o plano usa a leitura mais conservadora.
+      </p>
+
+      <section className="grid grid-3">
+        <article className="card">
+          <div className="stat">
+            {dossier.lattesArticles}
+            <small>Artigos completos no Lattes</small>
+          </div>
+        </article>
+        <article className="card">
+          <div className="stat">
+            {dossier.orcidWorks}
+            <small>Obras no ORCID</small>
+          </div>
+        </article>
+        <article className="card">
+          <div className="stat">
+            {dossier.scholarCitations}
+            <small>Citações no Scholar, h {dossier.scholarH}</small>
+          </div>
+        </article>
+      </section>
+
+      <article className="card" style={{ marginTop: 16 }}>
+        <h2>Identidade e vínculos</h2>
+        <ul>
+          <li>
+            {dossier.name}, {dossier.crm}
+          </li>
+          <li>
+            Lattes {dossier.lattesId}, atualizado em {dossier.lattesUpdated}
+          </li>
+          <li>ORCID {dossier.orcid}</li>
+          <li>
+            {dossier.medicalSchool}, formatura {dossier.graduationYear}
+          </li>
+          <li>{dossier.phd}</li>
+          <li>{dossier.cet}</li>
+          <li>{dossier.teaching}</li>
+          <li>{dossier.clinical}</li>
+        </ul>
+        <p>
+          <a href={dossier.wdomsUrl} target="_blank" rel="noreferrer">
+            WDOMS {dossier.wdomsId}
+          </a>
+          : nota ECFMG para formados de {dossier.ecfmgYears}. A formatura em 2024 entra nessa janela. Mesmo assim, guarde
+          o print oficial.
+        </p>
+      </article>
+
+      <article className="card" style={{ marginTop: 16 }}>
+        <h2>Formação nos dois registros</h2>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Etapa</th>
+                <th>Lattes</th>
+                <th>ORCID</th>
+                <th>Cruzamento</th>
+              </tr>
+            </thead>
+            <tbody>
+              {educationRows.map((row) => (
+                <tr key={row.item}>
+                  <td>{row.item}</td>
+                  <td>{row.lattes}</td>
+                  <td>{row.orcid}</td>
+                  <td>{row.status}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+      <section className="grid grid-2" style={{ marginTop: 16 }}>
+        <article className="card">
+          <h2>Lacunas que o Match e o NIW vão ver</h2>
+          <ul>
+            {gaps.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </article>
+        <article className="card">
+          <h2>Obras no ORCID ausentes do Lattes público</h2>
+          <ul>
+            {orcidOnlyWorks.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </article>
+      </section>
+
+      <article className="card" style={{ marginTop: 16 }}>
+        <h2>MedHub, 2026</h2>
+        <p>
+          {medhub.summary}{' '}
+          <a href={medhub.url} target="_blank" rel="noreferrer">
+            {medhub.url}
+          </a>
+        </p>
+        <div className="pills">
+          {medhub.claims.map((item) => (
+            <span className="pill" key={item}>
+              {item}
+            </span>
+          ))}
+        </div>
+        <h3>Limites para imigração</h3>
+        <ul>
+          {medhub.limits.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+        <p className="muted">
+          O app pode virar prova de execução se houver uso, retenção e desfecho. Hoje ele é projeto, não evidência de
+          interesse nacional americano.
+        </p>
+      </article>
     </>
   )
 }
@@ -270,9 +415,10 @@ function Diagnostico({ profile, onSave }: { profile: Profile; onSave: (profile: 
   return (
     <>
       <div className="kicker">Perfil</div>
-      <h1>Diagnóstico do seu ponto de partida</h1>
+      <h1>Diagnóstico do ponto de partida</h1>
       <p className="lead">
-        Preencha o que já sabe. O site recalcula o índice, o Match-alvo, os caminhos de green card e o foco de estudo.
+        O perfil já vem preenchido com o cruzamento de 28/12/2026. Ajuste só o que mudou. O índice continua pessimista
+        enquanto faltarem provas, USCE e OET.
       </p>
       <form className="card form" onSubmit={submit}>
         <div className="field">
@@ -282,6 +428,16 @@ function Diagnostico({ profile, onSave }: { profile: Profile; onSave: (profile: 
         <div className="field">
           <label htmlFor="specialty">Especialidade-alvo</label>
           <select id="specialty" value={form.specialty} onChange={(e) => set('specialty', e.target.value)}>
+            {specialties.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="backup">Plano B</label>
+          <select id="backup" value={form.backupSpecialty} onChange={(e) => set('backupSpecialty', e.target.value)}>
             {specialties.map((item) => (
               <option key={item.id} value={item.id}>
                 {item.name}
@@ -373,7 +529,17 @@ function Diagnostico({ profile, onSave }: { profile: Profile; onSave: (profile: 
           />
         </div>
         <div className="field">
-          <label htmlFor="pubs">Publicações, abstracts e apresentações</label>
+          <label htmlFor="articles">Artigos completos</label>
+          <input
+            id="articles"
+            type="number"
+            min={0}
+            value={form.journalArticles}
+            onChange={(e) => set('journalArticles', Number(e.target.value))}
+          />
+        </div>
+        <div className="field">
+          <label htmlFor="pubs">Produção bibliográfica total no Lattes</label>
           <input
             id="pubs"
             type="number"
@@ -390,6 +556,16 @@ function Diagnostico({ profile, onSave }: { profile: Profile; onSave: (profile: 
             min={0}
             value={form.citations}
             onChange={(e) => set('citations', Number(e.target.value))}
+          />
+        </div>
+        <div className="field">
+          <label htmlFor="hindex">Índice h</label>
+          <input
+            id="hindex"
+            type="number"
+            min={0}
+            value={form.hIndex}
+            onChange={(e) => set('hIndex', Number(e.target.value))}
           />
         </div>
         <div className="field">
@@ -417,8 +593,20 @@ function Diagnostico({ profile, onSave }: { profile: Profile; onSave: (profile: 
           <legend>Situação atual</legend>
           <div className="checks">
             <label className="check">
-              <input type="checkbox" checked={form.residencyBrazil} onChange={(e) => set('residencyBrazil', e.target.checked)} />
-              Tenho residência médica no Brasil
+              <input
+                type="checkbox"
+                checked={form.cetInProgress}
+                onChange={(e) => set('cetInProgress', e.target.checked)}
+              />
+              CET de anestesiologia em curso
+            </label>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={form.residencyBrazil}
+                onChange={(e) => set('residencyBrazil', e.target.checked)}
+              />
+              Residência ou CET já concluído no Brasil
             </label>
             <label className="check">
               <input type="checkbox" checked={form.oetPassed} onChange={(e) => set('oetPassed', e.target.checked)} />
@@ -452,6 +640,10 @@ function Diagnostico({ profile, onSave }: { profile: Profile; onSave: (profile: 
               <input type="checkbox" checked={form.scholar} onChange={(e) => set('scholar', e.target.checked)} />
               Google Scholar atualizado
             </label>
+            <label className="check">
+              <input type="checkbox" checked={form.medhub} onChange={(e) => set('medhub', e.target.checked)} />
+              MedHub publicado
+            </label>
           </div>
         </fieldset>
         <div className="field full">
@@ -472,17 +664,20 @@ function Diagnostico({ profile, onSave }: { profile: Profile; onSave: (profile: 
 function Caminhos({ analysis }: { analysis: ReturnType<typeof analyze> }) {
   return (
     <>
-      <div className="kicker">Análise</div>
+      <div className="kicker">Análise pessimista</div>
       <h1>Chances por tipo de aplicação</h1>
       <p className="lead">
-        Cada cartão separa a taxa oficial do grupo e o encaixe do seu perfil. A taxa oficial descreve decisões passadas.
-        O encaixe usa o seu diagnóstico.
+        A taxa oficial descreve o grupo. O índice pessoal começa nesse piso e só desce enquanto faltarem provas, USCE e
+        OET. Publicação antiga não sobe a nota de anestesiologia.
       </p>
       <article className="card" style={{ marginBottom: 16 }}>
-        <h2>Índice de preparação para o Match: {analysis.matchIndex}/100</h2>
+        <h2>Índice pessimista para o Match: {analysis.matchIndex}/100</h2>
         <div className="bar" aria-hidden="true">
           <span style={{ width: `${analysis.matchIndex}%` }} />
         </div>
+        <p className="muted">
+          Piso oficial usado: {pct(analysis.officialFloor)}. {analysis.officialFloorLabel}.
+        </p>
         <ul>
           {analysis.matchFactors.map((factor) => (
             <li key={factor.label}>
@@ -532,29 +727,84 @@ function Estatisticas() {
       <div className="kicker">Dados oficiais</div>
       <h1>Estatísticas reais de aplicação</h1>
       <p className="lead">
-        Os números abaixo vêm de NRMP, USMLE, USCIS e do Visa Bulletin. Taxas de green card foram calculadas como
-        aprovações divididas por aprovações mais negativas no período.
+        Os números abaixo vêm de NRMP, USMLE, USCIS e do Visa Bulletin. A leitura do seu caso usa o piso mais duro, não a
+        média geral de IMG.
       </p>
 
       <section className="grid grid-3">
         <article className="card">
           <div className="stat">
-            {pct(match2026.nonUsImgMatchRate)}
-            <small>Match PGY-1 de IMG estrangeiro, 2026</small>
+            {pct(anesthesiaStats.rankedMatchRate)}
+            <small>IMG estrangeiro que ranqueou anestesia e fez match, 2026</small>
           </div>
         </article>
         <article className="card">
           <div className="stat">
-            {pct(match2026.nonUsImgVisaNeededRate)}
-            <small>Mesmo grupo, quando precisava de visto</small>
+            {pct(anesthesiaStats.seatsFilledByNonUsImg)}
+            <small>Vagas PGY-1 de anestesia com IMG estrangeiro</small>
           </div>
         </article>
         <article className="card">
           <div className="stat">
-            {pct(usmle.step2ImgFirst2024_25)}
-            <small>Step 2 CK, IMG de primeira viagem, 2024–25</small>
+            {pct(usmle.step1ImgFirst2025)}
+            <small>Step 1, IMG de primeira viagem, 2025</small>
           </div>
         </article>
+      </section>
+
+      <section className="card" style={{ marginTop: 16 }}>
+        <h2>Anestesiologia no Match 2026</h2>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Indicador</th>
+                <th>Número</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Programas PGY-1</td>
+                <td>{anesthesiaStats.programs2026}</td>
+              </tr>
+              <tr>
+                <td>Vagas oferecidas</td>
+                <td>{anesthesiaStats.positions2026.toLocaleString('pt-BR')}</td>
+              </tr>
+              <tr>
+                <td>IMGs estrangeiros que ranquearam a especialidade</td>
+                <td>{anesthesiaStats.nonUsImgApplicants}</td>
+              </tr>
+              <tr>
+                <td>IMGs estrangeiros que fizeram match</td>
+                <td>{anesthesiaStats.nonUsImgMatches}</td>
+              </tr>
+              <tr>
+                <td>Taxa entre quem ranqueou</td>
+                <td>{pct(anesthesiaStats.rankedMatchRate)}</td>
+              </tr>
+              <tr>
+                <td>Vagas ocupadas por IMG estrangeiro</td>
+                <td>{pct(anesthesiaStats.seatsFilledByNonUsImg)}</td>
+              </tr>
+              <tr>
+                <td>Vagas ocupadas por MD sênior americano</td>
+                <td>{pct(anesthesiaStats.usMdSeniorFill)}</td>
+              </tr>
+              <tr>
+                <td>Charting Outcomes 2024, match na preferida</td>
+                <td>{pct(anesthesiaStats.chartingPreferred)}</td>
+              </tr>
+              <tr>
+                <td>Step 2 médio dos aprovados / não aprovados</td>
+                <td>
+                  {anesthesiaStats.step2Matched} / {anesthesiaStats.step2Unmatched}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p className="muted">{anesthesiaStats.note}</p>
       </section>
 
       <section className="card" style={{ marginTop: 16 }}>
@@ -570,7 +820,9 @@ function Estatisticas() {
             </div>
           ))}
         </div>
-        <p className="muted">Fonte: {match2026.source}.</p>
+        <p className="muted">
+          Fonte: {match2026.source}. Essa série é de todas as especialidades. Não use 56,4% como chance de anestesiologia.
+        </p>
       </section>
 
       <section className="card" style={{ marginTop: 16 }}>
@@ -682,6 +934,7 @@ function Estatisticas() {
             </div>
           ))}
         </div>
+        <p className="muted">A taxa caiu de 95,7% no FY2022 para 47,4% no FY2026. O plano trata 47,4% como teto do grupo, não como chance pessoal.</p>
       </section>
 
       <section className="grid grid-2" style={{ marginTop: 16 }}>
@@ -727,11 +980,16 @@ function Plano({
   return (
     <>
       <div className="kicker">Execução</div>
-      <h1>Plano de 2027 a 2029</h1>
+      <h1>Plano de 2027 a 2030</h1>
       <p className="lead">
-        Meta operacional: Match {analysis.targetMatchYear}, residência em {analysis.residencyStart}. Marque o que já
-        cumpriu. O progresso fica salvo neste navegador.
+        Plano-base: Match {analysis.targetMatchYear}, residência em {analysis.residencyStart}. O Match{' '}
+        {analysis.stretchMatchYear} fica como cenário de stretch. Marque o que já cumpriu. O progresso fica salvo neste
+        navegador.
       </p>
+      <div className="notice" style={{ marginBottom: 16 }}>
+        Sem Step 1 em 2027, o calendário de 2029 cai. CET, plantão e docência precisam caber em volta do bloco de USMLE,
+        não o contrário.
+      </div>
       <div className="timeline">
         {tasks.map((task) => (
           <label className={`task ${checks[task.id] ? 'done' : ''}`} key={task.id}>
@@ -758,7 +1016,7 @@ function Estudos({ focus, specialty }: { focus: string[]; specialty: string }) {
       <h1>Guia de estudos</h1>
       <p className="lead">
         Foco atual: {focus.length ? focus.join(', ') : 'manter nota, inglês e produção científica'}. Especialidade-alvo:{' '}
-        {specialty}.
+        {specialty}. Para anestesiologia, a meta de Step 2 é 255 ou mais.
       </p>
       <div className="grid">
         {studyModules.map((mod) => (
@@ -820,7 +1078,7 @@ function Documentos({ checks, onToggle }: { checks: Record<string, boolean>; onT
 }
 
 function Custos({ budget }: { budget: number }) {
-  const [programs, setPrograms] = useState(80)
+  const [programs, setPrograms] = useState(100)
   const eras = programs <= 30 ? programs * 11 : 30 * 11 + (programs - 30) * 30
   const official = fees.reduce((sum, item) => sum + item.usd, 0)
   const total = official + eras
@@ -830,7 +1088,7 @@ function Custos({ budget }: { budget: number }) {
       <h1>Custos oficiais do caminho clínico</h1>
       <p className="lead">
         Taxas lidas nas páginas oficiais em dezembro de 2026. Material de estudo, USCE, viagem, tradução e advogado ficam
-        de fora e costumam superar as taxas.
+        de fora e costumam superar as taxas. Em anestesiologia a lista de programas tende a ser longa.
       </p>
       <div className="grid grid-3">
         <article className="card">
@@ -864,7 +1122,8 @@ function Custos({ budget }: { budget: number }) {
         />
         <p className="muted">
           Em 2027 o ERAS cobra US$ 11 por programa até 30 e US$ 30 a partir do 31º, por especialidade. Orçamento
-          informado no diagnóstico: {money(budget)}.
+          informado no diagnóstico: {money(budget)}. Se esse valor estiver perto de US$ 15 mil, ele cobre as taxas e
+          deixa USCE e viagem descobertos.
         </p>
         <div className="table-wrap">
           <table>
@@ -902,16 +1161,20 @@ function Fontes() {
       <div className="kicker">Método</div>
       <h1>Fontes, método e limites</h1>
       <p className="lead">
-        O site reúne o que um médico brasileiro precisa para executar o plano. Sempre confirme prazo, taxa e regra na
+        O site reúne o cruzamento acadêmico, o MedHub e as estatísticas oficiais. Sempre confirme prazo, taxa e regra na
         fonte oficial antes de pagar ou protocolar.
       </p>
       <article className="card">
         <h2>Como as taxas foram lidas</h2>
         <ul>
-          <li>Match: percentual de candidatos ativos que fizeram match, publicado pelo NRMP.</li>
+          <li>Match geral: percentual de candidatos ativos que fizeram match, publicado pelo NRMP.</li>
+          <li>Anestesiologia: 82 matches de IMG estrangeiro ÷ 243 que ranquearam a especialidade = 33,7%.</li>
           <li>USMLE: percentual de aprovação publicado pela própria USMLE.</li>
           <li>I-140: aprovações ÷ (aprovações + negativas) no ano fiscal 2026.</li>
-          <li>Índice pessoal: parte da taxa do grupo e ajusta fatores publicados, como especialidade, nota, USCE e YOG.</li>
+          <li>
+            Índice pessoal: começa no piso da especialidade e aplica penalidades enquanto faltarem Step 1, Step 2, OET e
+            USCE. O teto fica em 38/100 até haver nota e experiência americana.
+          </li>
         </ul>
       </article>
       <div className="grid" style={{ marginTop: 16 }}>

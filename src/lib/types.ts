@@ -6,8 +6,10 @@ export type Horizon = 24 | 36
 export type Profile = {
   name: string
   specialty: string
+  backupSpecialty: string
   graduationYear: number | null
   residencyBrazil: boolean
+  cetInProgress: boolean
   yearsPractice: number
   english: EnglishLevel
   step1: ExamStatus
@@ -16,10 +18,13 @@ export type Profile = {
   oetPassed: boolean
   usceMonths: number
   publications: number
+  journalArticles: number
   citations: number
+  hIndex: number
   lattes: boolean
   orcid: boolean
   scholar: boolean
+  medhub: boolean
   familyInUs: boolean
   budgetUsd: number
   goal: Goal
