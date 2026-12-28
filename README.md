@@ -11,6 +11,9 @@ npm run dev
 
 Depois abra o endereço local indicado pelo Vite.
 
+Site publicado: https://guia-imigracao-eua.vercel.app
+Código: https://github.com/scorcine/guia-imigracao-eua
+
 ## O que o site cobre
 
 - Diagnóstico do perfil e índice de preparação
