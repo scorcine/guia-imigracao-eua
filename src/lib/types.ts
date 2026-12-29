@@ -39,6 +39,8 @@ export type Task = {
   monthLabel: string
   title: string
   detail: string
+  how: string[]
+  doneWhen: string
   track: 'clinica' | 'pesquisa' | 'ambos' | 'base'
 }
 

@@ -250,7 +250,7 @@ export function analyze(profile: Profile): Analysis {
     index >= 50 ? 'ainda abaixo do necessário para anestesiologia' : index >= 28 ? 'preparação inicial, longe do Match' : 'bloqueado até provas, USCE e cartas'
 
   const stretchReady =
-    profile.step1 === 'aprovado' && (profile.step2Score ?? 0) >= 250 && profile.oetPassed && profile.usceMonths >= 2
+    profile.step1 === 'aprovado' && (profile.step2Score ?? 0) >= 255 && profile.oetPassed && profile.usceMonths >= 2
   const stretchMatchYear = 2029
   const targetMatchYear = stretchReady ? 2029 : 2030
   const residencyStart = `julho de ${targetMatchYear}`
@@ -426,7 +426,7 @@ export function analyze(profile: Profile): Analysis {
     profile.goal !== 'clinica' ? 'Produção científica' : null,
   ].filter((item): item is string => Boolean(item))
 
-  const recommendedPath = `Plano-base pessimista: Match ${targetMatchYear} em ${specialty.name.toLowerCase()}, com ${backup.name.toLowerCase()} como plano B. O Match ${stretchMatchYear} só entra se Step 1 passar em 2027, Step 2 ficar em 255 ou mais, houver USCE com carta e o OET estiver pago. NIW, EB-1A e O-1 ficam abaixo do corte até existir impacto verificável.`
+  const recommendedPath = `Plano-base pessimista: Match ${targetMatchYear} em ${specialty.name.toLowerCase()}, com ${backup.name.toLowerCase()} como plano B. O Match ${stretchMatchYear} só entra se Step 1 passar em 2027, Step 2 ficar em 255 ou mais, houver USCE com carta antes da abertura do ERAS em junho de 2028 e o OET estiver aprovado. NIW, EB-1A e O-1 ficam abaixo do corte até existir impacto verificável.`
 
   return {
     specialty,

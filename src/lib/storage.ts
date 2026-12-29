@@ -4,6 +4,7 @@ import type { Profile } from './types'
 const PROFILE_KEY = 'rota-eua-profile-v2'
 const TASKS_KEY = 'rota-eua-tasks-v2'
 const DOCS_KEY = 'rota-eua-docs-v2'
+const GUIDE_KEY = 'rota-eua-guide-v1'
 
 export const defaultProfile: Profile = {
   name: dossier.name,
@@ -49,15 +50,17 @@ export function saveProfile(profile: Profile) {
   localStorage.setItem(PROFILE_KEY, JSON.stringify(profile))
 }
 
-export function loadChecks(key: 'tasks' | 'docs'): Record<string, boolean> {
+export function loadChecks(key: 'tasks' | 'docs' | 'guide'): Record<string, boolean> {
   try {
-    const raw = localStorage.getItem(key === 'tasks' ? TASKS_KEY : DOCS_KEY)
+    const store = key === 'tasks' ? TASKS_KEY : key === 'docs' ? DOCS_KEY : GUIDE_KEY
+    const raw = localStorage.getItem(store)
     return raw ? JSON.parse(raw) : {}
   } catch {
     return {}
   }
 }
 
-export function saveChecks(key: 'tasks' | 'docs', value: Record<string, boolean>) {
-  localStorage.setItem(key === 'tasks' ? TASKS_KEY : DOCS_KEY, JSON.stringify(value))
+export function saveChecks(key: 'tasks' | 'docs' | 'guide', value: Record<string, boolean>) {
+  const store = key === 'tasks' ? TASKS_KEY : key === 'docs' ? DOCS_KEY : GUIDE_KEY
+  localStorage.setItem(store, JSON.stringify(value))
 }

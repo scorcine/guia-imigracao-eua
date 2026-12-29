@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import { documents, fees, pathways, planTasks, sources, studyModules } from './data/content'
+import { documents, fees, pathways, planTasks, sources, studyBuyOrder, studyFees, studyKits, studyModules, studyPace } from './data/content'
 import { anesthesiaStats, dossier, educationRows, gaps, medhub, orcidOnlyWorks } from './data/dossier'
+import { glossary } from './data/glossary'
+import { guideIntro, guideSteps, guideTemplates, studyWeeks } from './data/guide'
+import { playbookIntro, playbookSections } from './data/playbook'
+import { blockersHowTo, first30Days, gates, ifThen, objective, weekTemplate, yearPlan } from './data/roadmap'
 import {
   DATA_AS_OF,
   approvalRate,
@@ -21,11 +25,14 @@ import type { Profile } from './lib/types'
 
 const pages = [
   { id: 'inicio', label: 'Início' },
+  { id: 'guia', label: 'Guia passo a passo' },
+  { id: 'dossie', label: 'Dossiê completo' },
   { id: 'curriculo', label: 'Currículo cruzado' },
   { id: 'diagnostico', label: 'Diagnóstico' },
   { id: 'caminhos', label: 'Caminhos e chances' },
   { id: 'estatisticas', label: 'Estatísticas' },
   { id: 'plano', label: 'Plano 2027–2030' },
+  { id: 'siglas', label: 'Siglas e termos' },
   { id: 'estudos', label: 'Guia de estudos' },
   { id: 'documentos', label: 'Documentos' },
   { id: 'custos', label: 'Custos' },
@@ -53,11 +60,13 @@ export default function App() {
   const [profile, setProfile] = useState<Profile>(defaultProfile)
   const [taskChecks, setTaskChecks] = useState<Record<string, boolean>>({})
   const [docChecks, setDocChecks] = useState<Record<string, boolean>>({})
+  const [guideChecks, setGuideChecks] = useState<Record<string, boolean>>({})
 
   useEffect(() => {
     setProfile(loadProfile())
     setTaskChecks(loadChecks('tasks'))
     setDocChecks(loadChecks('docs'))
+    setGuideChecks(loadChecks('guide'))
     const onHash = () => {
       setPage(currentPage())
       setMenuOpen(false)
@@ -76,6 +85,7 @@ export default function App() {
 
   function go(id: PageId) {
     window.location.hash = `#/${id}`
+    setPage(id)
     setMenuOpen(false)
   }
 
@@ -96,9 +106,24 @@ export default function App() {
     saveChecks('docs', next)
   }
 
+  function toggleGuide(id: string) {
+    const next = { ...guideChecks, [id]: !guideChecks[id] }
+    setGuideChecks(next)
+    saveChecks('guide', next)
+  }
+
   return (
     <div className="app">
-      <a className="skip" href="#conteudo">
+      <a
+        className="skip"
+        href="#conteudo"
+        onClick={(event) => {
+          event.preventDefault()
+          const main = document.getElementById('conteudo')
+          main?.focus()
+          main?.scrollIntoView()
+        }}
+      >
         Ir para o conteúdo
       </a>
       <aside className="sidebar">
@@ -132,10 +157,19 @@ export default function App() {
         </p>
       </aside>
 
-      <main className="main" id="conteudo">
+      <main className="main" id="conteudo" tabIndex={-1}>
         {page === 'inicio' && (
-          <Home analysis={analysis} profile={profile} doneTasks={doneTasks} totalTasks={visibleTasks.length} go={go} />
+          <Home
+            analysis={analysis}
+            profile={profile}
+            doneTasks={doneTasks}
+            totalTasks={visibleTasks.length}
+            guideChecks={guideChecks}
+            go={go}
+          />
         )}
+        {page === 'guia' && <Guia checks={guideChecks} onToggle={toggleGuide} />}
+        {page === 'dossie' && <Dossie />}
         {page === 'curriculo' && <Curriculo />}
         {page === 'diagnostico' && <Diagnostico profile={profile} onSave={updateProfile} />}
         {page === 'caminhos' && <Caminhos analysis={analysis} />}
@@ -143,6 +177,7 @@ export default function App() {
         {page === 'plano' && (
           <Plano tasks={visibleTasks} checks={taskChecks} onToggle={toggleTask} analysis={analysis} />
         )}
+        {page === 'siglas' && <Siglas />}
         {page === 'estudos' && <Estudos focus={analysis.studyFocus} specialty={analysis.specialty.name} />}
         {page === 'documentos' && <Documentos checks={docChecks} onToggle={toggleDoc} />}
         {page === 'custos' && <Custos budget={profile.budgetUsd} />}
@@ -157,14 +192,18 @@ function Home({
   profile,
   doneTasks,
   totalTasks,
+  guideChecks,
   go,
 }: {
   analysis: ReturnType<typeof analyze>
   profile: Profile
   doneTasks: number
   totalTasks: number
+  guideChecks: Record<string, boolean>
   go: (id: PageId) => void
 }) {
+  const nextGuide = guideSteps.find((step) => !guideChecks[step.id])
+  const doneGuide = guideSteps.filter((step) => guideChecks[step.id]).length
   return (
     <>
       <header className="topbar">
@@ -172,14 +211,20 @@ function Home({
           <div className="kicker">Leitura pessimista a partir de 28 de dezembro de 2026</div>
           <h1>{profile.name || dossier.name}: o Match ainda está longe.</h1>
           <p className="lead">
-            Medicina em 2024, PhD UNIFESP, CET de anestesiologia em curso e 249 citações formam uma base acadêmica. Nada
-            disso substitui Step 1, Step 2, OET, USCE e cartas. O plano-base é o Match {analysis.targetMatchYear}. O Match{' '}
-            {analysis.stretchMatchYear} só entra se as provas andarem no prazo.
+            Medicina em 2024, doutorado na UNIFESP, CET de anestesiologia em curso e 249 citações formam uma base
+            acadêmica. Nada disso substitui as provas americanas Step 1 e Step 2, o inglês clínico OET, a experiência
+            clínica nos EUA (USCE) e as cartas. O plano-base é o Match {analysis.targetMatchYear}, o processo que coloca
+            o médico numa vaga de residência. O Match {analysis.stretchMatchYear} só entra se as provas andarem no prazo.
           </p>
         </div>
-        <button className="btn" type="button" onClick={() => go('curriculo')}>
-          Ver o currículo cruzado
-        </button>
+        <div className="top-actions">
+          <button className="btn" type="button" onClick={() => go('guia')}>
+            Abrir o guia passo a passo
+          </button>
+          <button className="btn secondary" type="button" onClick={() => go('dossie')}>
+            Abrir o dossiê completo
+          </button>
+        </div>
       </header>
 
       <section className="grid grid-4" aria-label="Indicadores principais">
@@ -192,13 +237,13 @@ function Home({
         <article className="card">
           <div className="stat">
             33,7%
-            <small>IMGs estrangeiros que ranquearam anestesia e fizeram match, 2026</small>
+            <small>Médicos formados fora dos EUA que ranquearam anestesia e conseguiram vaga, 2026</small>
           </div>
         </article>
         <article className="card">
           <div className="stat">
             4,4%
-            <small>Vagas PGY-1 de anestesia ocupadas por IMG estrangeiro</small>
+            <small>Vagas do primeiro ano de anestesia ocupadas por médico formado fora dos EUA</small>
           </div>
         </article>
         <article className="card">
@@ -232,6 +277,35 @@ function Home({
       </section>
 
       <section className="card" style={{ marginTop: 16 }}>
+        <h2>O que fazer agora</h2>
+        <p>
+          O objetivo é entrar numa residência americana. Isso só começa depois de contas oficiais, provas, inglês, estágio
+          nos EUA e cartas. Estatística sozinha não resolve nenhum desses bloqueios.
+        </p>
+        {nextGuide ? (
+          <p>
+            Próximo passo do guia: <strong>Passo {nextGuide.n}. {nextGuide.title}.</strong> {nextGuide.when}. Já
+            concluídos neste navegador: {doneGuide}/{guideSteps.length}.
+          </p>
+        ) : (
+          <p>Os 17 passos do guia estão marcados neste navegador. Confira se cada prova e cada documento realmente existem.</p>
+        )}
+        <ol>
+          <li>Guardar o print da faculdade no diretório mundial WDOMS.</li>
+          <li>Abrir MyIntealth, pedir a certificação da ECFMG e depois abrir a FSMB para o Step 1.</li>
+          <li>Proteger 20 a 25 horas por semana para o USMLE, 2 horas de inglês geral e 3 horas de medicina em inglês.</li>
+          <li>Comprar só o material da ordem de compra e ativar o UWorld no primeiro dia de questão.</li>
+          <li>Alinhar Lattes, ORCID e Scholar, e começar a medir o MedHub.</li>
+        </ol>
+        <p>
+          O caminho completo, na ordem, está no <a href="#/guia">guia passo a passo</a>. Regras oficiais, prazos, taxas
+          extras e o que fazer se algo falhar estão no <a href="#/dossie">dossiê completo</a>. Materiais, quantidades e
+          ritmo estão no <a href="#/estudos">guia de estudos</a>. O calendário e os bloqueios continuam no{' '}
+          <a href="#/plano">plano de execução</a>. Cada sigla está explicada em <a href="#/siglas">Siglas e termos</a>.
+        </p>
+      </section>
+
+      <section className="card" style={{ marginTop: 16 }}>
         <h2>Próximos passos</h2>
         <ol>
           {analysis.nextSteps.map((step) => (
@@ -253,7 +327,7 @@ function Home({
           <span className="pill ok">PhD UNIFESP 2020</span>
           <span className="pill medio">CET desde 2026</span>
           <span className="pill">249 citações, h 9</span>
-          <span className="pill baixo">Sem USMLE</span>
+            <span className="pill baixo">Sem provas USMLE</span>
         </div>
       </section>
 
@@ -667,8 +741,9 @@ function Caminhos({ analysis }: { analysis: ReturnType<typeof analyze> }) {
       <div className="kicker">Análise pessimista</div>
       <h1>Chances por tipo de aplicação</h1>
       <p className="lead">
-        A taxa oficial descreve o grupo. O índice pessoal começa nesse piso e só desce enquanto faltarem provas, USCE e
-        OET. Publicação antiga não sobe a nota de anestesiologia.
+        A taxa oficial descreve o grupo. O índice pessoal começa nesse piso e só desce enquanto faltarem as provas
+        americanas, a experiência clínica nos EUA (USCE) e o inglês OET. Publicação antiga não sobe a nota de
+        anestesiologia. Cada via abaixo diz o que ela é e o que fazer em seguida.
       </p>
       <article className="card" style={{ marginBottom: 16 }}>
         <h2>Índice pessimista para o Match: {analysis.matchIndex}/100</h2>
@@ -980,31 +1055,438 @@ function Plano({
   return (
     <>
       <div className="kicker">Execução</div>
-      <h1>Plano de 2027 a 2030</h1>
+      <h1>Plano de execução 2027 a 2030</h1>
       <p className="lead">
-        Plano-base: Match {analysis.targetMatchYear}, residência em {analysis.residencyStart}. O Match{' '}
-        {analysis.stretchMatchYear} fica como cenário de stretch. Marque o que já cumpriu. O progresso fica salvo neste
-        navegador.
+        {objective.goal} Plano-base: {objective.base} {objective.stretch} Marque o que já cumpriu. O progresso fica salvo
+        neste navegador. Se uma sigla aparecer sem explicação, abra <a href="#/siglas">Siglas e termos</a>.
       </p>
       <div className="notice" style={{ marginBottom: 16 }}>
-        Sem Step 1 em 2027, o calendário de 2029 cai. CET, plantão e docência precisam caber em volta do bloco de USMLE,
-        não o contrário.
+        {objective.notNow} Sem Step 1 em 2027, o calendário de 2029 cai. CET, plantão e docência precisam caber em volta
+        do bloco de estudo das provas americanas. Regras oficiais de prova, Pathway, Match, visto e falha de calendário
+        estão no <a href="#/dossie">dossiê completo</a>.
       </div>
-      <div className="timeline">
-        {tasks.map((task) => (
-          <label className={`task ${checks[task.id] ? 'done' : ''}`} key={task.id}>
-            <input type="checkbox" checked={Boolean(checks[task.id])} onChange={() => onToggle(task.id)} />
-            <span>
+
+      <article className="card">
+        <h2>As portas, na ordem</h2>
+        <p className="muted">
+          Cada porta depende da anterior. Pular etapa não adianta o Match. Match {analysis.targetMatchYear}, residência em{' '}
+          {analysis.residencyStart}.
+        </p>
+        <ol className="gates">
+          {gates.map((gate) => (
+            <li key={gate.n}>
+              <strong>{gate.name}.</strong> {gate.plain} <span className="muted">{gate.status}</span>
+            </li>
+          ))}
+        </ol>
+      </article>
+
+      <article className="card" style={{ marginTop: 16 }}>
+        <h2>Primeiros 30 dias</h2>
+        <p className="muted">Comece por documento e cadastro. Não comece por visto, NIW nem passagem.</p>
+        <div className="grid grid-2">
+          {first30Days.map((block) => (
+            <section key={block.when}>
+              <h3>
+                {block.when}: {block.title}
+              </h3>
+              <ul>
+                {block.actions.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      </article>
+
+      <article className="card" style={{ marginTop: 16 }}>
+        <h2>Semana típica enquanto o CET continua</h2>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Bloco</th>
+                <th>Tempo</th>
+                <th>Regra</th>
+              </tr>
+            </thead>
+            <tbody>
+              {weekTemplate.map((row) => (
+                <tr key={row.block}>
+                  <td>{row.block}</td>
+                  <td>{row.hours}</td>
+                  <td>{row.note}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+      <section style={{ marginTop: 16 }}>
+        <h2>Ano a ano</h2>
+        <div className="grid">
+          {yearPlan.map((year) => (
+            <article className="card" key={year.year}>
               <div className="pills">
-                <span className="pill">{task.phase}</span>
-                <span className="pill">{task.monthLabel}</span>
+                <span className="pill">{year.year}</span>
               </div>
-              <h3>{task.title}</h3>
-              <p className="muted">{task.detail}</p>
-            </span>
-          </label>
-        ))}
+              <h3>{year.title}</h3>
+              <p>{year.result}</p>
+              <ul>
+                {year.months.map((item) => (
+                  <li key={item.period}>
+                    <strong>{item.period}.</strong> {item.doThis}
+                  </li>
+                ))}
+              </ul>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section style={{ marginTop: 16 }}>
+        <h2>Como resolver cada bloqueio</h2>
+        <div className="grid">
+          {blockersHowTo.map((item) => (
+            <article className="card" key={item.problem}>
+              <h3>{item.problem}</h3>
+              <p>{item.why}</p>
+              <ol>
+                {item.steps.map((step) => (
+                  <li key={step}>{step}</li>
+                ))}
+              </ol>
+              <p>
+                <strong>Pronto quando:</strong> {item.doneWhen}
+              </p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <article className="card" style={{ marginTop: 16 }}>
+        <h2>Se isso acontecer, faça isto</h2>
+        <ul>
+          {ifThen.map((item) => (
+            <li key={item.if}>
+              <strong>{item.if}.</strong> {item.then}
+            </li>
+          ))}
+        </ul>
+      </article>
+
+      <section style={{ marginTop: 24 }}>
+        <h2>Checklist das 16 tarefas</h2>
+        <p className="muted">Cada tarefa traz o passo a passo e o critério de pronto.</p>
+        <div className="timeline">
+          {tasks.map((task) => (
+            <label className={`task ${checks[task.id] ? 'done' : ''}`} key={task.id}>
+              <input type="checkbox" checked={Boolean(checks[task.id])} onChange={() => onToggle(task.id)} />
+              <span>
+                <div className="pills">
+                  <span className="pill">{task.phase}</span>
+                  <span className="pill">{task.monthLabel}</span>
+                </div>
+                <h3>{task.title}</h3>
+                <p className="muted">{task.detail}</p>
+                <ol>
+                  {task.how.map((step) => (
+                    <li key={step}>{step}</li>
+                  ))}
+                </ol>
+                <p>
+                  <strong>Pronto quando:</strong> {task.doneWhen}
+                </p>
+              </span>
+            </label>
+          ))}
+        </div>
+      </section>
+    </>
+  )
+}
+
+function Dossie() {
+  const [query, setQuery] = useState('')
+  const filtered = playbookSections.filter((section) => {
+    const haystack = [
+      section.title,
+      section.lead,
+      ...section.facts,
+      ...section.doThis,
+      ...(section.table ? section.table.headers.concat(section.table.rows.flat()) : []),
+    ]
+      .join(' ')
+      .toLowerCase()
+    return haystack.includes(query.trim().toLowerCase())
+  })
+
+  return (
+    <>
+      <div className="kicker">Tudo o que o plano exige</div>
+      <h1>{playbookIntro.title}</h1>
+      <p className="lead">{playbookIntro.lead}</p>
+      <div className="notice" style={{ marginBottom: 16 }}>
+        {playbookIntro.honesty} A ordem de execução continua no <a href="#/guia">guia passo a passo</a>. Materiais e
+        quantidades continuam no <a href="#/estudos">guia de estudos</a>.
       </div>
+      <article className="card" style={{ marginBottom: 16 }}>
+        <label htmlFor="dossie-busca">Buscar no dossiê</label>
+        <input
+          id="dossie-busca"
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Pathway, OET, SOAP, J-1, B-1, Step 2..."
+        />
+        <div className="pills" style={{ marginTop: 12 }}>
+          {playbookSections.map((section) => (
+            <button
+              className="pill"
+              type="button"
+              key={section.id}
+              onClick={() => document.getElementById(`dossie-${section.id}`)?.scrollIntoView({ behavior: 'smooth' })}
+            >
+              {section.title}
+            </button>
+          ))}
+        </div>
+        <p className="muted" style={{ marginTop: 12 }}>
+          {filtered.length} de {playbookSections.length} seções visíveis.
+        </p>
+      </article>
+      {filtered.map((section) => (
+        <article className="card playbook-section" id={`dossie-${section.id}`} key={section.id}>
+          <h2>{section.title}</h2>
+          <p>{section.lead}</p>
+          <h3>O que precisa estar claro</h3>
+          <ul>
+            {section.facts.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+          {section.table ? (
+            <div className="table-wrap">
+              <table className="wide-table">
+                <thead>
+                  <tr>
+                    {section.table.headers.map((header) => (
+                      <th key={header}>{header}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {section.table.rows.map((row) => (
+                    <tr key={row.join('|')}>
+                      {row.map((cell) => (
+                        <td key={cell}>{cell}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
+          <h3>O que fazer</h3>
+          <ol>
+            {section.doThis.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ol>
+          <p className="muted">
+            Fontes:{' '}
+            {section.sources.map((source, index) => (
+              <span key={source.url}>
+                {index > 0 ? ' · ' : ''}
+                <a href={source.url} target="_blank" rel="noreferrer">
+                  {source.label}
+                </a>
+              </span>
+            ))}
+          </p>
+        </article>
+      ))}
+      {filtered.length === 0 ? (
+        <article className="card">
+          <p>Nenhuma seção bate com essa busca. Tente Pathway, OET, Match, J-1 ou Step 1.</p>
+        </article>
+      ) : null}
+    </>
+  )
+}
+
+function Guia({
+  checks,
+  onToggle,
+}: {
+  checks: Record<string, boolean>
+  onToggle: (id: string) => void
+}) {
+  const done = guideSteps.filter((step) => checks[step.id]).length
+  const phases = [...new Set(guideSteps.map((step) => step.phase))]
+
+  return (
+    <>
+      <div className="kicker">Caminho completo</div>
+      <h1>{guideIntro.title}</h1>
+      <p className="lead">{guideIntro.lead}</p>
+      <div className="notice" style={{ marginBottom: 16 }}>
+        {guideIntro.rule} {guideIntro.honesty} Quantidades de questão, livro e inglês estão no{' '}
+        <a href="#/estudos">guia de estudos</a>. Regras oficiais de tentativa, Pathway, ranking, visto B-1 e J-1 estão no{' '}
+        <a href="#/dossie">dossiê completo</a>.
+      </div>
+      <article className="card" style={{ marginBottom: 16 }}>
+        <div className="stat">
+          {done}/{guideSteps.length}
+          <small>Passos concluídos neste navegador</small>
+        </div>
+        <div className="pills" style={{ marginTop: 12 }}>
+          {phases.map((phase) => (
+            <button
+              className="pill"
+              type="button"
+              key={phase}
+              onClick={() => document.getElementById(`guia-${phase}`)?.scrollIntoView({ behavior: 'smooth' })}
+            >
+              {phase}
+            </button>
+          ))}
+        </div>
+      </article>
+
+      {guideSteps.map((step, index) => (
+        <article
+          className={`card guide-step ${checks[step.id] ? 'done' : ''}`}
+          id={index === 0 || guideSteps[index - 1].phase !== step.phase ? `guia-${step.phase}` : `passo-${step.n}`}
+          key={step.id}
+        >
+          <div className="pills">
+            <span className="pill">Passo {step.n}</span>
+            <span className="pill">{step.phase}</span>
+            <span className="pill">{step.when}</span>
+          </div>
+          <h2>{step.title}</h2>
+          <p>{step.why}</p>
+          <h3>O que ter em mãos</h3>
+          <ul>
+            {step.need.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+          <h3>O que fazer, nesta ordem</h3>
+          <ol>
+            {step.actions.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ol>
+          <p>
+            <strong>Custo:</strong> {step.cost}
+          </p>
+          <p>
+            <strong>Pronto quando:</strong> {step.doneWhen}
+          </p>
+          <h3>Erros que atrasam o ciclo</h3>
+          <ul>
+            {step.mistakes.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+          <label className="check">
+            <input type="checkbox" checked={Boolean(checks[step.id])} onChange={() => onToggle(step.id)} />
+            Marcar o passo {step.n} como concluído
+          </label>
+        </article>
+      ))}
+
+      <article className="card" style={{ marginTop: 16 }}>
+        <h2>Calendário de estudo do Step 1 e do Step 2</h2>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Quando</th>
+                <th>Foco</th>
+                <th>O que fazer</th>
+              </tr>
+            </thead>
+            <tbody>
+              {studyWeeks.map((row) => (
+                <tr key={row.week}>
+                  <td>{row.week}</td>
+                  <td>{row.focus}</td>
+                  <td>{row.work}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+      <section style={{ marginTop: 16 }}>
+        <h2>Modelos para copiar</h2>
+        <div className="grid">
+          {guideTemplates.map((item) => (
+            <article className="card" key={item.id}>
+              <h3>{item.title}</h3>
+              <pre className="template">{item.body}</pre>
+            </article>
+          ))}
+        </div>
+      </section>
+    </>
+  )
+}
+
+function Siglas() {
+  const [query, setQuery] = useState('')
+  const groups = [...new Set(glossary.map((item) => item.grupo))]
+  const filtered = glossary.filter((item) => {
+    const hay = `${item.sigla} ${item.nome} ${item.plain} ${item.noSeuCaso}`.toLowerCase()
+    return hay.includes(query.trim().toLowerCase())
+  })
+
+  return (
+    <>
+      <div className="kicker">Linguagem do processo</div>
+      <h1>Siglas e termos</h1>
+      <p className="lead">
+        O plano usa nomes americanos. Aqui cada um aparece com o significado em português e o que ele exige de você agora.
+      </p>
+      <div className="field" style={{ marginBottom: 16, maxWidth: 420 }}>
+        <label htmlFor="busca-sigla">Buscar sigla ou termo</label>
+        <input
+          id="busca-sigla"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Ex.: USCE, NIW, Pathway"
+        />
+      </div>
+      {groups.map((group) => {
+        const items = filtered.filter((item) => item.grupo === group)
+        if (!items.length) return null
+        return (
+          <section className="card" key={group} style={{ marginBottom: 16 }}>
+            <h2>{group}</h2>
+            <div className="glossary">
+              {items.map((item) => (
+                <article key={item.sigla}>
+                  <h3>
+                    {item.sigla}
+                    <small>{item.nome}</small>
+                  </h3>
+                  <p>{item.plain}</p>
+                  <p className="muted">
+                    <strong>No seu caso:</strong> {item.noSeuCaso}
+                  </p>
+                </article>
+              ))}
+            </div>
+          </section>
+        )
+      })}
+      {!filtered.length ? <p>Nenhum termo encontrado para essa busca.</p> : null}
     </>
   )
 }
@@ -1016,8 +1498,83 @@ function Estudos({ focus, specialty }: { focus: string[]; specialty: string }) {
       <h1>Guia de estudos</h1>
       <p className="lead">
         Foco atual: {focus.length ? focus.join(', ') : 'manter nota, inglês e produção científica'}. Especialidade-alvo:{' '}
-        {specialty}. Para anestesiologia, a meta de Step 2 é 255 ou mais.
+        {specialty}. Step 1 é a prova de ciências básicas. Step 2 CK é a prova clínica com nota. OET Medicine é o inglês
+        clínico. Para anestesiologia, a meta de Step 2 é 255 ou mais. Os nomes dos materiais estão em{' '}
+        <a href="#/siglas">Siglas e termos</a>.
       </p>
+      <article className="card" style={{ marginBottom: 16 }}>
+        <h2>O que comprar e em que quantidade</h2>
+        <p className="muted">
+          Com CET, plantão e aula, o limite real do USMLE é 20 a 25 horas por semana. Some 2 horas de inglês geral e 3
+          horas de medicina em inglês. Não compre banco extra. Termine o material abaixo. Preço e quantidade foram lidos
+          em dezembro de 2026; confira no dia da compra.
+        </p>
+        <h3>Ordem de compra</h3>
+        <div className="grid grid-2">
+          {studyBuyOrder.map((block) => (
+            <section key={block.when}>
+              <h3>{block.when}</h3>
+              <ul>
+                {block.items.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+        <h3>Ritmo de questões</h3>
+        <div className="table-wrap">
+          <table className="wide-table">
+            <thead>
+              <tr>
+                <th>Fase</th>
+                <th>Questões</th>
+                <th>O resto do tempo</th>
+              </tr>
+            </thead>
+            <tbody>
+              {studyPace.map((row) => (
+                <tr key={row.phase}>
+                  <td>{row.phase}</td>
+                  <td>{row.questions}</td>
+                  <td>{row.other}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </article>
+      {studyKits.map((kit) => (
+        <article className="card" key={kit.exam} style={{ marginBottom: 16 }}>
+          <div className="pills">
+            <span className="pill">{kit.when}</span>
+          </div>
+          <h2>{kit.exam}</h2>
+          <p>{kit.buy}</p>
+          <div className="table-wrap">
+            <table className="wide-table">
+              <thead>
+                <tr>
+                  <th>Material</th>
+                  <th>Quantidade</th>
+                  <th>Tamanho</th>
+                  <th>Como usar</th>
+                </tr>
+              </thead>
+              <tbody>
+                {kit.items.map((item) => (
+                  <tr key={item.name}>
+                    <td>{item.name}</td>
+                    <td>{item.qty}</td>
+                    <td>{item.amount}</td>
+                    <td>{item.how}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </article>
+      ))}
       <div className="grid">
         {studyModules.map((mod) => (
           <article className="card" key={mod.id}>
@@ -1059,7 +1616,11 @@ function Documentos({ checks, onToggle }: { checks: Record<string, boolean>; onT
     <>
       <div className="kicker">Dossiê</div>
       <h1>Documentos e complementos</h1>
-      <p className="lead">Checklist único para não depender de várias fontes. Marque o que já está separado.</p>
+      <p className="lead">
+        Checklist único para não depender de várias fontes. Marque o que já está separado. WDOMS é o diretório da
+        faculdade. MyIntealth é o portal da certificação. FSMB é o portal das provas. ERAS é a aplicação da residência.
+        NRMP é o Match.
+      </p>
       {documents.map((group) => (
         <section className="card" key={group.group} style={{ marginBottom: 16 }}>
           <h2>{group.group}</h2>
@@ -1081,14 +1642,17 @@ function Custos({ budget }: { budget: number }) {
   const [programs, setPrograms] = useState(100)
   const eras = programs <= 30 ? programs * 11 : 30 * 11 + (programs - 30) * 30
   const official = fees.reduce((sum, item) => sum + item.usd, 0)
+  const study = studyFees.reduce((sum, item) => sum + item.usd, 0)
   const total = official + eras
   return (
     <>
       <div className="kicker">Orçamento</div>
       <h1>Custos oficiais do caminho clínico</h1>
       <p className="lead">
-        Taxas lidas nas páginas oficiais em dezembro de 2026. Material de estudo, USCE, viagem, tradução e advogado ficam
-        de fora e costumam superar as taxas. Em anestesiologia a lista de programas tende a ser longa.
+        Taxas lidas nas páginas oficiais em dezembro de 2026. O total oficial inclui o caminho até o J-1. O material de
+        estudo com preço conferido aparece na tabela seguinte. Pathoma, livros de inglês, USCE, viagem, tradução e
+        advogado ainda precisam ser cotados no dia da compra. Em anestesiologia a lista de programas tende a ser longa.
+        ERAS é o sistema de aplicação. USMLE é a série de provas. OET é o inglês clínico.
       </p>
       <div className="grid grid-3">
         <article className="card">
@@ -1110,6 +1674,36 @@ function Custos({ budget }: { budget: number }) {
           </div>
         </article>
       </div>
+      <article className="card" style={{ marginTop: 16 }}>
+        <div className="stat">
+          {money(study)}
+          <small>Material de estudo com preço conferido</small>
+        </div>
+        <p className="muted">
+          Soma First Aid, os dois UWorld de 360 dias, 10 NBME e Sketchy de 12 meses. Pathoma, Grammar in Use, livros de
+          medicina em inglês e OET ficam de fora desta soma. OET está em dólar australiano na tabela oficial.
+        </p>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Material</th>
+                <th>Valor</th>
+                <th>Fonte</th>
+              </tr>
+            </thead>
+            <tbody>
+              {studyFees.map((item) => (
+                <tr key={item.item}>
+                  <td>{item.item}</td>
+                  <td>{money(item.usd)}</td>
+                  <td>{item.note}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </article>
       <article className="card" style={{ marginTop: 16 }}>
         <label htmlFor="programs">Quantos programas no ERAS</label>
         <input
@@ -1146,6 +1740,60 @@ function Custos({ budget }: { budget: number }) {
                 <td>OET Medicine fora dos EUA</td>
                 <td>AU$ 587</td>
                 <td>OET</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+      <article className="card" style={{ marginTop: 16 }}>
+        <h2>Taxas condicionais, fora do total fixo</h2>
+        <p className="muted">
+          Estas taxas só entram se a situação acontecer. Elas não estão na soma oficial acima. Confira o valor no dia.
+        </p>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th>Valor lido</th>
+                <th>Quando entra</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>NRMP, taxa extra depois do prazo padrão</td>
+                <td>US$ 50</td>
+                <td>Registro depois de 29 de janeiro no ciclo 2027</td>
+              </tr>
+              <tr>
+                <td>NRMP, cada rank acima de 20</td>
+                <td>US$ 30</td>
+                <td>Lista principal ou suplementar acima de 20 códigos, até 300</td>
+              </tr>
+              <tr>
+                <td>NRMP, lista com 100 a 150 ranks</td>
+                <td>US$ 50</td>
+                <td>Taxa extra de comprimento da lista</td>
+              </tr>
+              <tr>
+                <td>NRMP, lista com 151 a 200 ranks</td>
+                <td>US$ 100</td>
+                <td>Taxa extra de comprimento da lista</td>
+              </tr>
+              <tr>
+                <td>NRMP, lista com 201 a 250 ranks</td>
+                <td>US$ 150</td>
+                <td>Taxa extra de comprimento da lista</td>
+              </tr>
+              <tr>
+                <td>NRMP, lista com 251 a 300 ranks</td>
+                <td>US$ 200</td>
+                <td>Taxa extra de comprimento da lista</td>
+              </tr>
+              <tr>
+                <td>USMLE, extensão única de elegibilidade</td>
+                <td>US$ 70</td>
+                <td>Pedido até 25 dias depois do fim do período original de 3 meses</td>
               </tr>
             </tbody>
           </table>
